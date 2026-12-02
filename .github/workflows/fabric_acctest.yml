@@ -297,7 +297,9 @@ jobs:
 
   upload-test-report:
     name: Upload Testing Report
-    if: always()
+    # Run even when a test job failed, but skip when the test jobs did not run
+    # (for example, a draft PR or a failed build). No test logs exist in that case.
+    if: ${{ always() && (needs.test-PNFV.result != 'skipped' || needs.test-PFCR.result != 'skipped') }}
     needs: [ test-PNFV, test-PFCR ]
     runs-on: ubuntu-latest
     outputs:
