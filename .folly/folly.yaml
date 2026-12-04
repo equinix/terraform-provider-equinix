@@ -130,6 +130,13 @@ scenarios:
       streamLifecycle.waitUpdated: { iterations: 1 }
       streamLifecycle.waitDeprovisioned: { iterations: 1 }
 
+  # TestAccFabricCreateServiceProfile_PFCR: create, replace with PUT, delete
+  - name: service-profile
+    flow: flows/fabric-service-profile.arazzo.yaml
+    workflow: serviceProfileLifecycle
+    auth: auth
+    tolerantReads: true
+
   # TestAccFabricStreamSubscription_PFCR: stream 1 of 3. The subscriptions use the resource store.
   - name: subscription-stream-1
     flow: flows/fabric-stream.arazzo.yaml
