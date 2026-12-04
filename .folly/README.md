@@ -72,6 +72,7 @@ pull requests from forks.
 | `TestAccFabricRouteAggregationRule_PNFV` | `route-aggregation-rule` | An aggregation with a rule. After a delete, the rule `GET` answers 404 with the error code that the provider waits for. |
 | `TestAccFabricStream_PFCR` | `stream` | Create, change with PUT, delete. The flow sets the change log that the API computes. |
 | `TestAccFabricStreamSubscription_PFCR` | `subscription-stream-1`, `-2`, `-3` | Three streams, with a scenario for each (create, delete). The subscriptions are not in a flow: the resource store answers them. |
+| `TestAccFabricCreateServiceProfile_PFCR` | `service-profile` | Create, replace with PUT, delete. The provider sends the `ETag` of a read in `If-Match`: Folly sends the revision of the profile. The flow sets values that the API computes (state, metro, access point id). |
 | `TestAccDataSourceNetworkAccount_basic` | `ne-account` | A Network Edge data source with one fixed answer. |
 
 ## Many tests in one Folly

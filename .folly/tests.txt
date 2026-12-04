@@ -11,3 +11,4 @@ TestAccFabricRouteAggregation_PFCR
 TestAccFabricRouteAggregationRule_PNFV
 TestAccFabricStream_PFCR
 TestAccFabricStreamSubscription_PFCR
+TestAccFabricCreateServiceProfile_PFCR
