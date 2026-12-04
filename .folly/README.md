@@ -66,6 +66,7 @@ pull requests from forks.
 | `TestAccCloudRouterCreateMixedParameters_PFCR` | `cloud-router-mixed` | Create and delete only. The flow sets the region and the metro name that the API computes from the metro code. |
 | `TestAccFabricNetworkCreateOnlyRequiredParameters_PFCR` | `network` | The same lifecycle with the status in `operation.equinixStatus`, and values that the API computes (the change log). |
 | `TestAccFabricNetworkCreateMixedParameters_PFCR` | `network-mixed` | Create and delete only. |
+| `TestAccFabricCreateEVPTREE_Network_PFCR` | `network-evptree` | Create and delete, with the workflow of the other network create test. |
 | `TestAccFabricRouteFilterPolicy_PFCR` | `route-filter` | Create and delete. The provider treats a 4xx response as deleted. |
 | `TestAccFabricRouteFilterRule_PFCR` | `route-filter-rule` | A policy with a rule: create, patch the rule, delete. The rule `GET` answers 202, because the API description says so. |
 | `TestAccFabricRouteAggregation_PFCR` | `route-aggregation` | Create, patch (rename), delete. |
