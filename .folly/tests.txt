@@ -8,3 +8,4 @@ TestAccFabricRouteFilterPolicy_PFCR
 TestAccDataSourceNetworkAccount_basic
 TestAccFabricRouteFilterRule_PFCR
 TestAccFabricRouteAggregation_PFCR
+TestAccFabricRouteAggregationRule_PNFV

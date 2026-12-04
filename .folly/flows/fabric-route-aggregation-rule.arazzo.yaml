@@ -132,7 +132,7 @@ workflows:
             value: $steps.createRule.outputs.ruleId
         successCriteria:
           - condition: $statusCode == 202
-      - stepId: waitRuleDeprovisioned
+      - stepId: waitRuleDeleted
         operationId: $sourceDescriptions.fabricV4.getRouteAggregationRuleByUuid
         parameters:
           - name: Authorization
@@ -145,8 +145,8 @@ workflows:
             in: path
             value: $steps.createRule.outputs.ruleId
         successCriteria:
-          - condition: $statusCode == 202
-          - condition: $response.body#/state == 'DEPROVISIONED'
+          - condition: $statusCode == 404
+          - condition: $response.body#/0/errorCode == 'EQ-3044402'
         onFailure:
           - name: stillWaiting
             type: retry
