@@ -130,6 +130,42 @@ scenarios:
       streamLifecycle.waitUpdated: { iterations: 1 }
       streamLifecycle.waitDeprovisioned: { iterations: 1 }
 
+  # TestAccFabricStreamSubscription_PFCR: stream 1 of 3. The subscriptions use the resource store.
+  - name: subscription-stream-1
+    flow: flows/fabric-stream.arazzo.yaml
+    workflow: streamCreateDestroy
+    auth: auth
+    tolerantReads: true
+    match:
+      body: { /name: Subscription_Test_PFCR }
+    loops:
+      streamCreateDestroy.waitProvisioned: { iterations: 1 }
+      streamCreateDestroy.waitDeprovisioned: { iterations: 1 }
+
+  # TestAccFabricStreamSubscription_PFCR: stream 2 of 3. The subscriptions use the resource store.
+  - name: subscription-stream-2
+    flow: flows/fabric-stream.arazzo.yaml
+    workflow: streamCreateDestroy
+    auth: auth
+    tolerantReads: true
+    match:
+      body: { /name: Subscription_Test2_PFCR }
+    loops:
+      streamCreateDestroy.waitProvisioned: { iterations: 1 }
+      streamCreateDestroy.waitDeprovisioned: { iterations: 1 }
+
+  # TestAccFabricStreamSubscription_PFCR: stream 3 of 3. The subscriptions use the resource store.
+  - name: subscription-stream-3
+    flow: flows/fabric-stream.arazzo.yaml
+    workflow: streamCreateDestroy
+    auth: auth
+    tolerantReads: true
+    match:
+      body: { /name: Subscription_Test3_PFCR }
+    loops:
+      streamCreateDestroy.waitProvisioned: { iterations: 1 }
+      streamCreateDestroy.waitDeprovisioned: { iterations: 1 }
+
   # TestAccDataSourceNetworkAccount_basic: a data source, every read gets the same answer
   - name: ne-account
     flow: flows/ne-account.arazzo.yaml

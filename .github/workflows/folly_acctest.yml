@@ -84,6 +84,8 @@ jobs:
           EQUINIX_API_CLIENTID: folly
           EQUINIX_API_CLIENTSECRET: folly
         run: |
+          # The test data of the tests (ports, URLs). Folly does not check it.
+          . .folly/env.sh
           # In the pattern, $$ is a $ for make.
           TESTS=$(grep -v '^#' .folly/tests.txt | paste -s -d '|' -)
           make -s testacc ACCTEST_TIMEOUT=30m TESTARGS="-json -coverprofile coverage_folly.txt -covermode=atomic -run '^(${TESTS})\$\$'" | tee folly_test_output.json
