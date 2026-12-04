@@ -31,6 +31,7 @@ Folly listens on `http://127.0.0.1:4010`. Restart it for a clean state before yo
 export EQUINIX_API_ENDPOINT=http://127.0.0.1:4010
 export EQUINIX_API_CLIENTID=folly          # Folly accepts any value, and it issues the token itself
 export EQUINIX_API_CLIENTSECRET=folly
+. .folly/env.sh                      # test data that some tests read from the environment (ports, URLs)
 
 # all the tests that are listed in .folly/tests.txt
 TESTS=$(grep -v '^#' .folly/tests.txt | paste -s -d '|' -)
@@ -70,6 +71,7 @@ pull requests from forks.
 | `TestAccFabricRouteAggregation_PFCR` | `route-aggregation` | Create, patch (rename), delete. |
 | `TestAccFabricRouteAggregationRule_PNFV` | `route-aggregation-rule` | An aggregation with a rule. After a delete, the rule `GET` answers 404 with the error code that the provider waits for. |
 | `TestAccFabricStream_PFCR` | `stream` | Create, change with PUT, delete. The flow sets the change log that the API computes. |
+| `TestAccFabricStreamSubscription_PFCR` | `subscription-stream-1`, `-2`, `-3` | Three streams, with a scenario for each (create, delete). The subscriptions are not in a flow: the resource store answers them. |
 | `TestAccDataSourceNetworkAccount_basic` | `ne-account` | A Network Edge data source with one fixed answer. |
 
 ## Many tests in one Folly
