@@ -62,6 +62,18 @@ scenarios:
       networkCreateDestroy.waitProvisioned: { iterations: 1 }
       networkCreateDestroy.waitDeprovisioned: { iterations: 1 }
 
+  # TestAccFabricCreateEVPTREE_Network_PFCR: create, delete
+  - name: network-evptree
+    flow: flows/fabric-network.arazzo.yaml
+    workflow: networkCreateDestroy
+    auth: auth
+    tolerantReads: true
+    match:
+      body: { /name: Tf_ETree_Network_PFCR }
+    loops:
+      networkCreateDestroy.waitProvisioned: { iterations: 1 }
+      networkCreateDestroy.waitDeprovisioned: { iterations: 1 }
+
   # TestAccFabricRouteFilterPolicy_PFCR: create, delete
   - name: route-filter
     flow: flows/fabric-route-filter.arazzo.yaml
