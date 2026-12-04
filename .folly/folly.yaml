@@ -68,9 +68,26 @@ scenarios:
     workflow: routeFilterLifecycle
     auth: auth
     tolerantReads: true
+    match:
+      body: { /name: RF_Policy_X_PFCR }
     loops:
       routeFilterLifecycle.waitProvisioned: { iterations: 1 }
       routeFilterLifecycle.waitDeprovisioned: { iterations: 1 }
+
+  # TestAccFabricRouteFilterRule_PFCR: create a policy and a rule, patch the rule, delete both
+  - name: route-filter-rule
+    flow: flows/fabric-route-filter-rule.arazzo.yaml
+    workflow: routeFilterRuleLifecycle
+    auth: auth
+    tolerantReads: true
+    match:
+      body: { /name: rf_test_PFCR }
+    loops:
+      routeFilterRuleLifecycle.waitPolicyProvisioned: { iterations: 1 }
+      routeFilterRuleLifecycle.waitRuleProvisioned: { iterations: 1 }
+      routeFilterRuleLifecycle.waitRuleUpdated: { iterations: 1 }
+      routeFilterRuleLifecycle.waitRuleDeprovisioned: { iterations: 1 }
+      routeFilterRuleLifecycle.waitPolicyDeprovisioned: { iterations: 1 }
 
   # TestAccDataSourceNetworkAccount_basic: a data source, every read gets the same answer
   - name: ne-account

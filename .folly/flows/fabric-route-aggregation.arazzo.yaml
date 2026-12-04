@@ -1,0 +1,109 @@
+arazzo: 1.0.1
+info:
+  title: Fabric Route Aggregation lifecycle
+  summary: Calls that the equinix_fabric_route_aggregation resource makes to the Fabric API v4 during create, update, and destroy.
+  description: >-
+    Source: internal/resources/fabric/routeaggregation/resource.go in terraform-provider-equinix.
+    The provider waits for the state of the aggregation after a create and a patch. After a delete, it waits for DEPROVISIONED, and it treats a 4xx response as deleted.
+  version: 0.1.0
+sourceDescriptions:
+  - name: fabricV4
+    url: https://docs.equinix.com/api-catalog/fabricv4/openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: routeAggregationLifecycle
+    summary: Create an aggregation, rename it, delete it (the acceptance test has two config steps).
+    inputs:
+      type: object
+      required:
+        - accessToken
+      properties:
+        accessToken:
+          type: string
+    steps:
+      - stepId: createRouteAggregation
+        operationId: $sourceDescriptions.fabricV4.createRouteAggregation
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+        successCriteria:
+          - condition: $statusCode == 202
+        outputs:
+          routeAggregationId: $response.body#/uuid
+      - stepId: waitAggProvisioned
+        operationId: $sourceDescriptions.fabricV4.getRouteAggregationByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeAggregationId
+            in: path
+            value: $steps.createRouteAggregation.outputs.routeAggregationId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/state == 'PROVISIONED'
+        onFailure:
+          - name: stillWaiting
+            type: retry
+            criteria:
+              - condition: $statusCode == 200
+              - condition: $response.body#/state == 'PROVISIONING'
+      - stepId: patchRouteAggregation
+        operationId: $sourceDescriptions.fabricV4.patchRouteAggregationByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeAggregationId
+            in: path
+            value: $steps.createRouteAggregation.outputs.routeAggregationId
+        successCriteria:
+          - condition: $statusCode == 202
+      - stepId: waitAggUpdated
+        operationId: $sourceDescriptions.fabricV4.getRouteAggregationByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeAggregationId
+            in: path
+            value: $steps.createRouteAggregation.outputs.routeAggregationId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/state == 'PROVISIONED'
+        onFailure:
+          - name: stillWaiting
+            type: retry
+            criteria:
+              - condition: $statusCode == 200
+              - condition: $response.body#/state == 'PROVISIONING'
+      - stepId: deleteRouteAggregation
+        operationId: $sourceDescriptions.fabricV4.deleteRouteAggregationByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeAggregationId
+            in: path
+            value: $steps.createRouteAggregation.outputs.routeAggregationId
+        successCriteria:
+          - condition: $statusCode == 202
+      - stepId: waitAggDeprovisioned
+        operationId: $sourceDescriptions.fabricV4.getRouteAggregationByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeAggregationId
+            in: path
+            value: $steps.createRouteAggregation.outputs.routeAggregationId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/state == 'DEPROVISIONED'
+        onFailure:
+          - name: stillWaiting
+            type: retry
+            criteria:
+              - condition: $statusCode == 200
+              - condition: $response.body#/state == 'DEPROVISIONING'
