@@ -117,6 +117,19 @@ scenarios:
       routeAggregationRuleLifecycle.waitRuleDeleted: { iterations: 1 }
       routeAggregationRuleLifecycle.waitAggDeprovisioned: { iterations: 1 }
 
+  # TestAccFabricStream_PFCR: create, change with PUT, delete
+  - name: stream
+    flow: flows/fabric-stream.arazzo.yaml
+    workflow: streamLifecycle
+    auth: auth
+    tolerantReads: true
+    match:
+      body: { /name: stream_PFCR }
+    loops:
+      streamLifecycle.waitProvisioned: { iterations: 1 }
+      streamLifecycle.waitUpdated: { iterations: 1 }
+      streamLifecycle.waitDeprovisioned: { iterations: 1 }
+
   # TestAccDataSourceNetworkAccount_basic: a data source, every read gets the same answer
   - name: ne-account
     flow: flows/ne-account.arazzo.yaml

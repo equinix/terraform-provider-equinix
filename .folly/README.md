@@ -69,6 +69,7 @@ pull requests from forks.
 | `TestAccFabricRouteFilterRule_PFCR` | `route-filter-rule` | A policy with a rule: create, patch the rule, delete. The rule `GET` answers 202, because the API description says so. |
 | `TestAccFabricRouteAggregation_PFCR` | `route-aggregation` | Create, patch (rename), delete. |
 | `TestAccFabricRouteAggregationRule_PNFV` | `route-aggregation-rule` | An aggregation with a rule. After a delete, the rule `GET` answers 404 with the error code that the provider waits for. |
+| `TestAccFabricStream_PFCR` | `stream` | Create, change with PUT, delete. The flow sets the change log that the API computes. |
 | `TestAccDataSourceNetworkAccount_basic` | `ne-account` | A Network Edge data source with one fixed answer. |
 
 ## Many tests in one Folly
