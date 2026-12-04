@@ -297,7 +297,9 @@ jobs:
 
   upload-test-report:
     name: Upload Testing Report
-    if: always()
+    # Run even when a test job failed, but skip when the test jobs did not run
+    # (for example, a draft PR or a failed build). No test logs exist in that case.
+    if: ${{ always() && (needs.test-PNFV.result != 'skipped' || needs.test-PFCR.result != 'skipped') }}
     needs: [ test-PNFV, test-PFCR ]
     runs-on: ubuntu-latest
     outputs:
@@ -367,7 +369,7 @@ jobs:
           echo "$message" >> $GITHUB_STEP_SUMMARY
 
       - name: Notify Slack
-        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d # v4
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
         if: always()
         with:
           method: chat.postMessage
