@@ -1,0 +1,15 @@
+# Acceptance tests that run against Folly, one name for each line. The workflow .github/workflows/folly_acctest.yml reads this file. See README.md in this directory to run the tests locally.
+# Several tests can use one resource type, if each one has its own scenario with a `match` rule in folly.yaml.
+TestAccCloudRouterCreateOnlyRequiredParameters_PFCR
+TestAccCloudRouterCreateMixedParameters_PFCR
+TestAccFabricNetworkCreateOnlyRequiredParameters_PFCR
+TestAccFabricNetworkCreateMixedParameters_PFCR
+TestAccFabricRouteFilterPolicy_PFCR
+TestAccDataSourceNetworkAccount_basic
+TestAccFabricRouteFilterRule_PFCR
+TestAccFabricRouteAggregation_PFCR
+TestAccFabricRouteAggregationRule_PNFV
+TestAccFabricStream_PFCR
+TestAccFabricStreamSubscription_PFCR
+TestAccFabricCreateServiceProfile_PFCR
+TestAccFabricCreateEVPTREE_Network_PFCR
