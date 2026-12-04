@@ -1,7 +1,7 @@
 name: Acceptance tests against Folly
 
 # Runs some acceptance tests against Folly (https://github.com/equinix-labs/folly), a mock of the Equinix APIs.
-# The tests need no Equinix account and no secrets. Folly answers with the scenarios in .github/folly.
+# The tests need no Equinix account and no secrets. Folly answers with the scenarios in .folly.
 on:
   pull_request:
   workflow_dispatch:
@@ -69,7 +69,7 @@ jobs:
       - name: Start Folly
         run: |
           nohup node folly-src/dist/cli.js serve \
-            --config .github/folly/folly.yaml \
+            --config .folly/folly.yaml \
             --out folly-specs \
             --host 127.0.0.1 \
             --port "${FOLLY_PORT}" > folly.log 2>&1 &
@@ -84,8 +84,9 @@ jobs:
           EQUINIX_API_CLIENTID: folly
           EQUINIX_API_CLIENTSECRET: folly
         run: |
-          TESTS=$(grep -v '^#' .github/folly/tests.txt | paste -s -d '|' -)
-          go test -json ./... -v -coverprofile coverage_folly.txt -covermode=atomic -count 1 -parallel 8 -timeout 30m -run "^(${TESTS})$" | tee folly_test_output.json
+          # In the pattern, $$ is a $ for make.
+          TESTS=$(grep -v '^#' .folly/tests.txt | paste -s -d '|' -)
+          make -s testacc ACCTEST_TIMEOUT=30m TESTARGS="-json -coverprofile coverage_folly.txt -covermode=atomic -run '^(${TESTS})\$\$'" | tee folly_test_output.json
 
       - name: Upload coverage to Codecov
         if: ${{ always() }}

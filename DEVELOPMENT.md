@@ -60,6 +60,10 @@ the standard GOPATH (i.e `$HOME/development/`).
   *NOTE*: acceptance tests create resources on real infrastructure, thus may be
 subject for costs.
 
+  Some acceptance tests also run against [Folly](https://github.com/equinix-labs/folly), a mock of the Equinix APIs.
+  They need no account, create nothing on real infrastructure, and cost nothing. The same `make testacc` runs them, with
+  `EQUINIX_API_ENDPOINT` pointing at Folly. See [.folly/README.md](.folly/README.md).
+
 * to manually clean resources that could leak from acceptance tests,
 use `sweep` target
 
