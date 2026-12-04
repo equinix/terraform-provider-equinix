@@ -18,7 +18,9 @@ no Equinix account and no secrets, so they also run on pull requests from forks.
 | Test | Scenario | What it shows |
 |---|---|---|
 | `TestAccCloudRouterCreateOnlyRequiredParameters_PFCR` | `cloud-router` | Create, wait for `PROVISIONED`, rename (JSON Patch), delete, wait for `DEPROVISIONED`. |
+| `TestAccCloudRouterCreateMixedParameters_PFCR` | `cloud-router-mixed` | Create and delete only. The flow sets the region and the metro name that the API computes from the metro code. |
 | `TestAccFabricNetworkCreateOnlyRequiredParameters_PFCR` | `network` | The same lifecycle with the status in `operation.equinixStatus`, and values that the API computes (the change log). |
+| `TestAccFabricNetworkCreateMixedParameters_PFCR` | `network-mixed` | Create and delete only. |
 | `TestAccFabricRouteFilterPolicy_PFCR` | `route-filter` | Create and delete. The provider treats a 4xx response as deleted. |
 | `TestAccDataSourceNetworkAccount_basic` | `ne-account` | A Network Edge data source with one fixed answer. |
 
@@ -28,6 +30,32 @@ no Equinix account and no secrets, so they also run on pull requests from forks.
 2. It starts Folly with `folly.yaml` and waits for `GET /__folly/health`.
 3. It runs `go test` with `EQUINIX_API_ENDPOINT` pointing at Folly. This is how the other acceptance workflows run, with
    a different endpoint and dummy credentials. Folly issues the OAuth token itself (`flows/authenticate.arazzo.yaml`).
+
+## Many tests in one Folly
+
+A scenario is a template. Each create request that the scenario accepts starts a **run** of its workflow, and a request
+after that goes to the run that owns the id in its path. The runs have their own position and their own loop counters,
+so the tests can run in parallel in one Folly process, and one resource type can have many tests.
+
+Two tests for one resource type often need different workflows (one renames the resource, one does not). Write one
+scenario for each, and give each one a `match` rule: the create request of its test.
+
+```yaml
+- name: network
+  workflow: networkLifecycle
+  match:
+    body: { /name: Ipwan_tf_acc_PFCR }   # JSON pointer in the request body
+- name: network-mixed
+  workflow: networkCreateDestroy
+  match:
+    body: { /name: Tf_Network_PFCR }
+```
+
+`match` also takes `query` and `header`. Folly refuses to start if two scenarios use the same operation and one of them
+has no `match`. It also refuses to start if a step after the first one has no path parameter with a value from an earlier
+step or an input, because Folly could not tell which run such a request belongs to.
+
+## How a request is answered
 
 Folly answers a request from three sources, in this order:
 
@@ -49,13 +77,14 @@ Folly answers a request from three sources, in this order:
 2. Write the flow in `flows/`. Use the step names of an existing flow, and the `operationId` values of the API
    description. Folly refuses to start, and names the problem, if the flow does not match the specs.
 3. Add a scenario to `folly.yaml`, with an entry in `loops` for every polling step.
-4. Add the test name to `tests.txt`. A scenario serves one test, so do not add a second test for the same resource type.
+4. Add the test name to `tests.txt`. If another test uses the same resource type, give both scenarios a `match` rule.
 
 ## Known limits
 
-- A scenario keeps its state for one run of a workflow. Two tests for one resource type need two Folly processes.
 - Search responses (`POST .../search`) are not built from the store yet.
 - Folly validates requests against the API description. A test that sends a value that the description does not list
   (for example a device type code that is missing from an enum) fails with the documented 400. That is a gap in the
   description, and Folly shows it.
 - Tests that need values from outside the request (the region of a metro, for example) need a literal value in the flow.
+- Two tests with the same create request cannot run at the same time in one Folly. They cannot be told apart until the
+  create answer gives each one its id. This only matters if both need different workflows.
