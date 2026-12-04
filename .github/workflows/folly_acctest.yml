@@ -85,7 +85,14 @@ jobs:
           EQUINIX_API_CLIENTSECRET: folly
         run: |
           TESTS=$(grep -v '^#' .github/folly/tests.txt | paste -s -d '|' -)
-          go test -json ./... -v -count 1 -parallel 8 -timeout 30m -run "^(${TESTS})$" | tee folly_test_output.json
+          go test -json ./... -v -coverprofile coverage_folly.txt -covermode=atomic -count 1 -parallel 8 -timeout 30m -run "^(${TESTS})$" | tee folly_test_output.json
+
+      - name: Upload coverage to Codecov
+        if: ${{ always() }}
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage_folly.txt
 
       - name: Upload the test output and the Folly log
         if: ${{ always() }}
