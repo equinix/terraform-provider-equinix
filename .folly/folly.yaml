@@ -102,6 +102,21 @@ scenarios:
       routeAggregationLifecycle.waitAggUpdated: { iterations: 1 }
       routeAggregationLifecycle.waitAggDeprovisioned: { iterations: 1 }
 
+  # TestAccFabricRouteAggregationRule_PNFV: create an aggregation and a rule, patch the rule, delete both
+  - name: route-aggregation-rule
+    flow: flows/fabric-route-aggregation-rule.arazzo.yaml
+    workflow: routeAggregationRuleLifecycle
+    auth: auth
+    tolerantReads: true
+    match:
+      body: { /name: test-aggregation }
+    loops:
+      routeAggregationRuleLifecycle.waitAggProvisioned: { iterations: 1 }
+      routeAggregationRuleLifecycle.waitRuleProvisioned: { iterations: 1 }
+      routeAggregationRuleLifecycle.waitRuleUpdated: { iterations: 1 }
+      routeAggregationRuleLifecycle.waitRuleDeleted: { iterations: 1 }
+      routeAggregationRuleLifecycle.waitAggDeprovisioned: { iterations: 1 }
+
   # TestAccDataSourceNetworkAccount_basic: a data source, every read gets the same answer
   - name: ne-account
     flow: flows/ne-account.arazzo.yaml
