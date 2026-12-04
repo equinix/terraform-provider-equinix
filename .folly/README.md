@@ -67,6 +67,7 @@ pull requests from forks.
 | `TestAccFabricNetworkCreateMixedParameters_PFCR` | `network-mixed` | Create and delete only. |
 | `TestAccFabricRouteFilterPolicy_PFCR` | `route-filter` | Create and delete. The provider treats a 4xx response as deleted. |
 | `TestAccFabricRouteFilterRule_PFCR` | `route-filter-rule` | A policy with a rule: create, patch the rule, delete. The rule `GET` answers 202, because the API description says so. |
+| `TestAccFabricRouteAggregation_PFCR` | `route-aggregation` | Create, patch (rename), delete. |
 | `TestAccDataSourceNetworkAccount_basic` | `ne-account` | A Network Edge data source with one fixed answer. |
 
 ## Many tests in one Folly

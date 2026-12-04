@@ -89,6 +89,19 @@ scenarios:
       routeFilterRuleLifecycle.waitRuleDeprovisioned: { iterations: 1 }
       routeFilterRuleLifecycle.waitPolicyDeprovisioned: { iterations: 1 }
 
+  # TestAccFabricRouteAggregation_PFCR: create, rename, delete
+  - name: route-aggregation
+    flow: flows/fabric-route-aggregation.arazzo.yaml
+    workflow: routeAggregationLifecycle
+    auth: auth
+    tolerantReads: true
+    match:
+      body: { /name: route_agg_PFCR }
+    loops:
+      routeAggregationLifecycle.waitAggProvisioned: { iterations: 1 }
+      routeAggregationLifecycle.waitAggUpdated: { iterations: 1 }
+      routeAggregationLifecycle.waitAggDeprovisioned: { iterations: 1 }
+
   # TestAccDataSourceNetworkAccount_basic: a data source, every read gets the same answer
   - name: ne-account
     flow: flows/ne-account.arazzo.yaml
