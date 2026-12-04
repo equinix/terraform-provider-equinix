@@ -4,8 +4,52 @@
 [Equinix API catalog](https://docs.equinix.com/.well-known/api-catalog), validates every request and response against
 them, and answers with scenarios that [Arazzo](https://spec.openapis.org/arazzo/latest.html) workflows describe.
 
-The workflow `.github/workflows/folly_acctest.yml` runs the acceptance tests in `tests.txt` against Folly. The tests need
-no Equinix account and no secrets, so they also run on pull requests from forks.
+Some acceptance tests of the provider run against Folly, and not against the real APIs. They need no Equinix account and
+no secrets, they create nothing on real infrastructure, and they cost nothing. They run in the same way on your computer
+and on GitHub: `make testacc`, with `EQUINIX_API_ENDPOINT` pointing at Folly.
+
+## Run the tests locally
+
+You need Go (the version in `go.mod`) and Node.js 22 or later. The test framework (`terraform-plugin-testing`) runs the
+Terraform CLI, as in the other acceptance tests. It uses the `terraform` on your `PATH` (1.5 or later), and it downloads
+one if there is none. Set `TF_ACC_TERRAFORM_PATH` to use a specific binary.
+
+**1. Start Folly** (in a second terminal, and keep it running):
+
+```sh
+git clone https://github.com/equinix-labs/folly && cd folly   # once
+npm ci && npm run build                                       # once, and after you update Folly
+node dist/cli.js sync --out specs                             # downloads the API descriptions from docs.equinix.com
+node dist/cli.js serve --out specs --config <path to this repository>/.folly/folly.yaml
+```
+
+Folly listens on `http://127.0.0.1:4010`. Restart it for a clean state before you run the tests again.
+
+**2. Run the tests** (in the root of this repository):
+
+```sh
+export EQUINIX_API_ENDPOINT=http://127.0.0.1:4010
+export EQUINIX_API_CLIENTID=folly          # Folly accepts any value, and it issues the token itself
+export EQUINIX_API_CLIENTSECRET=folly
+
+# all the tests that are listed in .folly/tests.txt
+TESTS=$(grep -v '^#' .folly/tests.txt | paste -s -d '|' -)
+make testacc TESTS_REGEXP="^(${TESTS})\$\$"
+
+# one test
+make testacc TESTS_REGEXP='^TestAccFabricRouteFilterPolicy_PFCR$$'
+```
+
+`TESTS_REGEXP` is the `-run` pattern of `make testacc` (see `GNUmakefile`). The `$$` is a `$` for `make`. The tests take about
+five minutes, because the provider waits 30 seconds between the polls of a resource. Add `TF_LOG=DEBUG` to see the
+calls, and read the log of Folly to see how it answered each one.
+
+## Run the tests on GitHub
+
+The workflow `.github/workflows/folly_acctest.yml` does the same steps. It checks out Folly, builds it, runs
+`folly sync`, starts Folly, waits for `GET /__folly/health`, and runs `make testacc` for the tests in `tests.txt`. It also
+sends the coverage of the run to Codecov, like the other test workflows. The tests need no secrets, so they also run on
+pull requests from forks.
 
 ## What is here
 
@@ -23,13 +67,6 @@ no Equinix account and no secrets, so they also run on pull requests from forks.
 | `TestAccFabricNetworkCreateMixedParameters_PFCR` | `network-mixed` | Create and delete only. |
 | `TestAccFabricRouteFilterPolicy_PFCR` | `route-filter` | Create and delete. The provider treats a 4xx response as deleted. |
 | `TestAccDataSourceNetworkAccount_basic` | `ne-account` | A Network Edge data source with one fixed answer. |
-
-## How a run works
-
-1. The workflow checks out Folly, builds it, and runs `folly sync` to download the OpenAPI descriptions.
-2. It starts Folly with `folly.yaml` and waits for `GET /__folly/health`.
-3. It runs `go test` with `EQUINIX_API_ENDPOINT` pointing at Folly. This is how the other acceptance workflows run, with
-   a different endpoint and dummy credentials. Folly issues the OAuth token itself (`flows/authenticate.arazzo.yaml`).
 
 ## Many tests in one Folly
 
@@ -72,7 +109,7 @@ Folly answers a request from three sources, in this order:
 
 ## Add a test
 
-1. Run the test against a plain Folly first: `folly serve --out <specs>`, with `EQUINIX_API_ENDPOINT` set. Folly logs
+1. Run the test against a plain Folly first (`serve` without `--config`), with `EQUINIX_API_ENDPOINT` set. Folly logs
    every request. If the test waits ten minutes, the provider waits for a state that the spec example does not have: write a flow.
 2. Write the flow in `flows/`. Use the step names of an existing flow, and the `operationId` values of the API
    description. Folly refuses to start, and names the problem, if the flow does not match the specs.
