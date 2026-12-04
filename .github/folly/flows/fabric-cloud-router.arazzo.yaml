@@ -83,6 +83,9 @@ workflows:
           - condition: $response.body#/package/code == $request.body#/package/code
           - condition: $response.body#/project/projectId == $request.body#/project/projectId
           - condition: $response.body#/notifications == $request.body#/notifications
+          # The API computes the region and the name of the metro. The acceptance test for metro SV checks them.
+          - condition: $response.body#/location/region == 'AMER'
+          - condition: $response.body#/location/metroName == 'Silicon Valley'
         outputs:
           routerId: $response.body#/uuid
           name: $request.body#/name
@@ -529,6 +532,31 @@ workflows:
       - stepId: checkDestroyed
         description: CheckDestroy of the test waits for the state DEPROVISIONED.
         workflowId: $workflows.checkRouterDeprovisioned
+        parameters:
+          - name: accessToken
+            value: $inputs.accessToken
+          - name: routerId
+            value: $steps.provision.outputs.routerId
+
+  - workflowId: cloudRouterCreateDestroy
+    summary: Create a Cloud Router and delete it (a test with one config step).
+    inputs:
+      type: object
+      required:
+        - accessToken
+      properties:
+        accessToken:
+          type: string
+    steps:
+      - stepId: provision
+        workflowId: $workflows.provisionCloudRouter
+        parameters:
+          - name: accessToken
+            value: $inputs.accessToken
+        outputs:
+          routerId: $outputs.routerId
+      - stepId: destroy
+        workflowId: $workflows.deprovisionCloudRouter
         parameters:
           - name: accessToken
             value: $inputs.accessToken
