@@ -1,0 +1,187 @@
+arazzo: 1.0.1
+info:
+  title: Fabric Route Filter rule lifecycle
+  summary: Calls that the equinix_fabric_route_filter_rule resource makes to the Fabric API v4, with the policy that owns the rule.
+  description: >-
+    Source: internal/resources/fabric/route_filter_rule/resource.go in terraform-provider-equinix.
+    The provider waits for the state of the rule after a create and after a patch. After a delete, it waits for
+    DEPROVISIONED, and it treats a 4xx response as DEPROVISIONED.
+  version: 0.1.0
+sourceDescriptions:
+  - name: fabricV4
+    url: https://docs.equinix.com/api-catalog/fabricv4/openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: routeFilterRuleLifecycle
+    summary: Create a policy and a rule, change the rule (the acceptance test has two config steps), delete both.
+    inputs:
+      type: object
+      required:
+        - accessToken
+      properties:
+        accessToken:
+          type: string
+    steps:
+      - stepId: createRouteFilter
+        operationId: $sourceDescriptions.fabricV4.createRouteFilter
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+        successCriteria:
+          - condition: $statusCode == 202
+          - condition: $response.body#/notMatchedRuleAction == 'DENY'
+          - condition: $response.body#/rulesCount == 0
+        outputs:
+          routeFilterId: $response.body#/uuid
+      - stepId: waitPolicyProvisioned
+        operationId: $sourceDescriptions.fabricV4.getRouteFilterByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeFilterId
+            in: path
+            value: $steps.createRouteFilter.outputs.routeFilterId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/state == 'PROVISIONED'
+        onFailure:
+          - name: stillProvisioning
+            type: retry
+            criteria:
+              - condition: $statusCode == 200
+              - condition: $response.body#/state == 'PROVISIONING'
+      - stepId: createRule
+        operationId: $sourceDescriptions.fabricV4.createRouteFilterRule
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeFilterId
+            in: path
+            value: $steps.createRouteFilter.outputs.routeFilterId
+        successCriteria:
+          - condition: $statusCode == 202
+        outputs:
+          ruleId: $response.body#/uuid
+      - stepId: waitRuleProvisioned
+        operationId: $sourceDescriptions.fabricV4.getRouteFilterRuleByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeFilterId
+            in: path
+            value: $steps.createRouteFilter.outputs.routeFilterId
+          - name: routeFilterRuleId
+            in: path
+            value: $steps.createRule.outputs.ruleId
+        successCriteria:
+          - condition: $statusCode == 202
+          - condition: $response.body#/state == 'PROVISIONED'
+        onFailure:
+          - name: stillProvisioning
+            type: retry
+            criteria:
+              - condition: $statusCode == 202
+              - condition: $response.body#/state == 'PROVISIONING'
+      - stepId: patchRule
+        operationId: $sourceDescriptions.fabricV4.patchRouteFilterRuleByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeFilterId
+            in: path
+            value: $steps.createRouteFilter.outputs.routeFilterId
+          - name: routeFilterRuleId
+            in: path
+            value: $steps.createRule.outputs.ruleId
+        successCriteria:
+          - condition: $statusCode == 202
+      - stepId: waitRuleUpdated
+        operationId: $sourceDescriptions.fabricV4.getRouteFilterRuleByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeFilterId
+            in: path
+            value: $steps.createRouteFilter.outputs.routeFilterId
+          - name: routeFilterRuleId
+            in: path
+            value: $steps.createRule.outputs.ruleId
+        successCriteria:
+          - condition: $statusCode == 202
+          - condition: $response.body#/state == 'PROVISIONED'
+        onFailure:
+          - name: stillReprovisioning
+            type: retry
+            criteria:
+              - condition: $statusCode == 202
+              - condition: $response.body#/state == 'REPROVISIONING'
+      - stepId: deleteRule
+        operationId: $sourceDescriptions.fabricV4.deleteRouteFilterRuleByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeFilterId
+            in: path
+            value: $steps.createRouteFilter.outputs.routeFilterId
+          - name: routeFilterRuleId
+            in: path
+            value: $steps.createRule.outputs.ruleId
+        successCriteria:
+          - condition: $statusCode == 202
+      - stepId: waitRuleDeprovisioned
+        operationId: $sourceDescriptions.fabricV4.getRouteFilterRuleByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeFilterId
+            in: path
+            value: $steps.createRouteFilter.outputs.routeFilterId
+          - name: routeFilterRuleId
+            in: path
+            value: $steps.createRule.outputs.ruleId
+        successCriteria:
+          - condition: $statusCode == 202
+          - condition: $response.body#/state == 'DEPROVISIONED'
+        onFailure:
+          - name: stillDeprovisioning
+            type: retry
+            criteria:
+              - condition: $statusCode == 202
+              - condition: $response.body#/state == 'DEPROVISIONING'
+      - stepId: deleteRouteFilter
+        operationId: $sourceDescriptions.fabricV4.deleteRouteFilterByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeFilterId
+            in: path
+            value: $steps.createRouteFilter.outputs.routeFilterId
+        successCriteria:
+          - condition: $statusCode == 202
+      - stepId: waitPolicyDeprovisioned
+        operationId: $sourceDescriptions.fabricV4.getRouteFilterByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: routeFilterId
+            in: path
+            value: $steps.createRouteFilter.outputs.routeFilterId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/state == 'DEPROVISIONED'
+        onFailure:
+          - name: stillDeprovisioning
+            type: retry
+            criteria:
+              - condition: $statusCode == 200
+              - condition: $response.body#/state == 'DEPROVISIONING'
