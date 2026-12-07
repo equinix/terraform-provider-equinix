@@ -57,8 +57,8 @@ pull requests from forks.
 | File | Content |
 |---|---|
 | `tests.txt` | The acceptance tests that run against Folly. |
-| `folly.yaml` | The Folly configuration: the scenarios, and the polling loops of each scenario. |
-| `flows/*.arazzo.yaml` | The Arazzo workflows. Each one describes the calls that the provider makes for one resource. |
+| `folly.yaml` | The Folly configuration: the token endpoint, the resources with a lifecycle, a fixed answer, and the scenarios with their polling loops. |
+| `flows/*.arazzo.yaml` | The Arazzo workflows of the scenarios. Each one describes the calls that the provider makes for one resource. |
 
 | Test | Scenario | What it shows |
 |---|---|---|
@@ -69,13 +69,13 @@ pull requests from forks.
 | `TestAccFabricCreateEVPTREE_Network_PFCR` | `network-evptree` | Create and delete, with the workflow of the other network create test. |
 | `TestAccFabricRouteFilterPolicy_PFCR` | `route-filter` | Create and delete. The provider treats a 4xx response as deleted. |
 | `TestAccFabricRouteFilterRule_PFCR` | `route-filter-rule` | A policy with a rule: create, patch the rule, delete. The rule `GET` answers 202, because the API description says so. |
-| `TestAccFabricRouteAggregation_PFCR` | `route-aggregation` | Create, patch (rename), delete. |
-| `TestAccFabricRouteAggregationRule_PNFV` | `route-aggregation-rule` | An aggregation with a rule. After a delete, the rule `GET` answers 404 with the error code that the provider waits for. |
+| `TestAccFabricRouteAggregation_PFCR` | resource `route-aggregation` | Create, patch (rename), delete. The state changes after a read, so no workflow is needed. |
+| `TestAccFabricRouteAggregationRule_PNFV` | resources `route-aggregation` and `route-aggregation-rule` | An aggregation with a rule. After a delete, the rule `GET` answers 404 with the error code that the provider waits for. |
 | `TestAccFabricStream_PFCR` | `stream` | Create, change with PUT, delete. The flow sets the change log that the API computes. |
 | `TestAccFabricStreamSubscription_PFCR` | `subscription-stream-1`, `-2`, `-3` | Three streams, with a scenario for each (create, delete). The subscriptions are not in a flow: the resource store answers them. |
-| `TestAccFabricCreateServiceProfile_PFCR` | `service-profile` | Create, replace with PUT, delete. The provider sends the `ETag` of a read in `If-Match`: Folly sends the revision of the profile. The flow sets values that the API computes (state, metro, access point id). |
+| `TestAccFabricCreateServiceProfile_PFCR` | resource `service-profile` | Create, replace with PUT, delete. The provider sends the `ETag` of a read in `If-Match`: Folly sends the revision of the profile. Folly builds the metros from the metro codes of the ports, and the access point ids. |
 | `TestAccNetworkACLTemplate` | `acl-template` | Create, replace with PUT, delete. The name has a random part, so the `match` rule uses a `regex` for the name and the fixed subnet of the second rule. |
-| `TestAccDataSourceNetworkAccount_basic` | `ne-account` | A Network Edge data source with one fixed answer. |
+| `TestAccDataSourceNetworkAccount_basic` | fixed `ne-accounts` | A Network Edge data source with one fixed answer. |
 
 ## Many tests in one Folly
 
@@ -100,6 +100,19 @@ scenario for each, and give each one a `match` rule: the create request of its t
 `match` also takes `query` and `header`. A value can be a regular expression, `{ regex: '^tfacc-[A-Za-z0-9]{6}$' }`, for a name with a random part. Many tests use the prefix `tfacc-`, so add a second value that is fixed in the test (for example `/inboundRules/1/subnet`). Folly refuses to start if two scenarios use the same operation and one of them
 has no `match`. It also refuses to start if a step after the first one has no path parameter with a value from an earlier
 step or an input, because Folly could not tell which run such a request belongs to.
+
+## Tokens, resources, and fixed answers
+
+Three keys of `folly.yaml` need no workflow:
+
+- `tokens` names the operation that issues tokens (`POST /oauth2/v1/token`). With `requireToken: true`, every other request
+  needs a token that Folly issued. A request with another token gets 401.
+- `resources` describes the lifecycle of a resource: the state after a create (`onCreate`), the states that change after a
+  number of reads (`after: { reads: 1 }`), what a delete or an update does, and the error code of a resource that is gone.
+  Folly keeps the resource, so a test can run with any name, and the tests can run in any order.
+- `fixed` gives one answer to every request for an operation.
+
+See the Folly README for all the options. Use a scenario only for a flow that these keys cannot describe.
 
 ## How a request is answered
 

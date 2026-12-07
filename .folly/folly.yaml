@@ -5,16 +5,68 @@
 # goes to the run that owns the id in its path. So the tests can run in parallel, and one resource type can have many tests.
 # When two scenarios start with the same operation, each one needs a `match` rule: the create request of its test.
 
-scenarios:
-  - name: auth
-    flow: flows/authenticate.arazzo.yaml
-    workflow: authenticate
+# Folly issues the tokens, and every other request needs one.
+tokens:
+  - operation: POST /oauth2/v1/token
+requireToken: true
 
+# TestAccDataSourceNetworkAccount_basic: a data source, every read gets the same answer
+fixed:
+  - name: ne-accounts
+    operation: GET /ne/v1/accounts/{metro}
+    body:
+      accounts:
+        - accountName: Folly Test Account
+          accountNumber: "1234567"
+          accountUcmId: FOLLY-UCM-1
+          accountStatus: ACTIVE
+          projectId: 92cbcfd9-347b-4da5-901d-2cea82575941
+
+# Resources with a lifecycle. Folly keeps each resource, and its state changes with the requests, so these tests need no
+# workflow and no `match` rule.
+resources:
+  # TestAccFabricRouteAggregation_PFCR: create, rename, delete
+  - name: route-aggregation
+    collection: POST /fabric/v4/routeAggregations
+    onCreate: { state: PROVISIONING }
+    lifecycle:
+      PROVISIONING:   { after: { reads: 1 }, to: PROVISIONED }
+      PROVISIONED:    { onDelete: DEPROVISIONING }
+      DEPROVISIONING: { after: { reads: 1 }, to: DEPROVISIONED }
+
+  # TestAccFabricRouteAggregationRule_PNFV: a rule in an aggregation. After a delete, the rule `GET` answers 404 with the
+  # error code that the provider waits for.
+  - name: route-aggregation-rule
+    collection: POST /fabric/v4/routeAggregations/{routeAggregationId}/routeAggregationRules
+    onCreate: { state: PROVISIONING }
+    lifecycle:
+      PROVISIONING:   { after: { reads: 1 }, to: PROVISIONED }
+      PROVISIONED:    { onUpdate: PROVISIONING, onDelete: DEPROVISIONING }
+      DEPROVISIONING: { after: { reads: 1 }, to: gone }
+    gone: { errorCode: EQ-3044402 }
+
+  # TestAccFabricCreateServiceProfile_PFCR: create, replace with PUT, delete. The request has no metros, so Folly builds
+  # them from the metro codes of the ports.
+  - name: service-profile
+    collection: POST /fabric/v4/serviceProfiles
+    onCreate: { state: ACTIVE }
+    compute:
+      - each: /metros
+        from: /ports
+        copy: { code: /location/metroCode }
+        lookup: code
+        table:
+          SV: { name: Silicon Valley, displayName: Silicon Valley }
+      - each: /accessPointTypeConfigs
+        generate: uuid
+    lifecycle:
+      ACTIVE: { onDelete: DELETED }
+
+scenarios:
   # TestAccCloudRouterCreateOnlyRequiredParameters_PFCR: create, rename, delete
   - name: cloud-router
     flow: flows/fabric-cloud-router.arazzo.yaml
     workflow: cloudRouterLifecycle
-    auth: auth
     tolerantReads: true   # the test framework reads the router between the provider calls
     match:
       body: { /name: fcr_acctest_PFCR }
@@ -28,7 +80,6 @@ scenarios:
   - name: cloud-router-mixed
     flow: flows/fabric-cloud-router.arazzo.yaml
     workflow: cloudRouterCreateDestroy
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: fcr_acc_test_PFCR }
@@ -40,7 +91,6 @@ scenarios:
   - name: network
     flow: flows/fabric-network.arazzo.yaml
     workflow: networkLifecycle
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: Ipwan_tf_acc_PFCR }
@@ -54,7 +104,6 @@ scenarios:
   - name: network-mixed
     flow: flows/fabric-network.arazzo.yaml
     workflow: networkCreateDestroy
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: Tf_Network_PFCR }
@@ -66,7 +115,6 @@ scenarios:
   - name: network-evptree
     flow: flows/fabric-network.arazzo.yaml
     workflow: networkCreateDestroy
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: Tf_ETree_Network_PFCR }
@@ -78,7 +126,6 @@ scenarios:
   - name: route-filter
     flow: flows/fabric-route-filter.arazzo.yaml
     workflow: routeFilterLifecycle
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: RF_Policy_X_PFCR }
@@ -90,7 +137,6 @@ scenarios:
   - name: route-filter-rule
     flow: flows/fabric-route-filter-rule.arazzo.yaml
     workflow: routeFilterRuleLifecycle
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: rf_test_PFCR }
@@ -102,38 +148,11 @@ scenarios:
       routeFilterRuleLifecycle.waitPolicyDeprovisioned: { iterations: 1 }
 
   # TestAccFabricRouteAggregation_PFCR: create, rename, delete
-  - name: route-aggregation
-    flow: flows/fabric-route-aggregation.arazzo.yaml
-    workflow: routeAggregationLifecycle
-    auth: auth
-    tolerantReads: true
-    match:
-      body: { /name: route_agg_PFCR }
-    loops:
-      routeAggregationLifecycle.waitAggProvisioned: { iterations: 1 }
-      routeAggregationLifecycle.waitAggUpdated: { iterations: 1 }
-      routeAggregationLifecycle.waitAggDeprovisioned: { iterations: 1 }
-
   # TestAccFabricRouteAggregationRule_PNFV: create an aggregation and a rule, patch the rule, delete both
-  - name: route-aggregation-rule
-    flow: flows/fabric-route-aggregation-rule.arazzo.yaml
-    workflow: routeAggregationRuleLifecycle
-    auth: auth
-    tolerantReads: true
-    match:
-      body: { /name: test-aggregation }
-    loops:
-      routeAggregationRuleLifecycle.waitAggProvisioned: { iterations: 1 }
-      routeAggregationRuleLifecycle.waitRuleProvisioned: { iterations: 1 }
-      routeAggregationRuleLifecycle.waitRuleUpdated: { iterations: 1 }
-      routeAggregationRuleLifecycle.waitRuleDeleted: { iterations: 1 }
-      routeAggregationRuleLifecycle.waitAggDeprovisioned: { iterations: 1 }
-
   # TestAccFabricStream_PFCR: create, change with PUT, delete
   - name: stream
     flow: flows/fabric-stream.arazzo.yaml
     workflow: streamLifecycle
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: stream_PFCR }
@@ -143,17 +162,10 @@ scenarios:
       streamLifecycle.waitDeprovisioned: { iterations: 1 }
 
   # TestAccFabricCreateServiceProfile_PFCR: create, replace with PUT, delete
-  - name: service-profile
-    flow: flows/fabric-service-profile.arazzo.yaml
-    workflow: serviceProfileLifecycle
-    auth: auth
-    tolerantReads: true
-
   # TestAccFabricStreamSubscription_PFCR: stream 1 of 3. The subscriptions use the resource store.
   - name: subscription-stream-1
     flow: flows/fabric-stream.arazzo.yaml
     workflow: streamCreateDestroy
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: Subscription_Test_PFCR }
@@ -165,7 +177,6 @@ scenarios:
   - name: subscription-stream-2
     flow: flows/fabric-stream.arazzo.yaml
     workflow: streamCreateDestroy
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: Subscription_Test2_PFCR }
@@ -177,7 +188,6 @@ scenarios:
   - name: subscription-stream-3
     flow: flows/fabric-stream.arazzo.yaml
     workflow: streamCreateDestroy
-    auth: auth
     tolerantReads: true
     match:
       body: { /name: Subscription_Test3_PFCR }
@@ -190,7 +200,6 @@ scenarios:
   - name: acl-template
     flow: flows/ne-acl-template.arazzo.yaml
     workflow: aclTemplateLifecycle
-    auth: auth
     tolerantReads: true
     match:
       body:
@@ -198,7 +207,3 @@ scenarios:
         /inboundRules/1/subnet: 192.168.16.0/24
 
   # TestAccDataSourceNetworkAccount_basic: a data source, every read gets the same answer
-  - name: ne-account
-    flow: flows/ne-account.arazzo.yaml
-    workflow: networkAccounts
-    auth: auth
