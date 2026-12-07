@@ -13,3 +13,4 @@ TestAccFabricStream_PFCR
 TestAccFabricStreamSubscription_PFCR
 TestAccFabricCreateServiceProfile_PFCR
 TestAccFabricCreateEVPTREE_Network_PFCR
+TestAccNetworkACLTemplate

@@ -1,0 +1,56 @@
+arazzo: 1.0.1
+info:
+  title: Network Edge ACL template lifecycle
+  summary: Calls that the equinix_network_acl_template resource makes to the Network Edge API during create, update, and destroy.
+  description: >-
+    Source: equinix/resource_network_acl_template.go in terraform-provider-equinix.
+    The provider does not wait for a state of the template. The API sends the id of a new template in the Location header, and in the uuid field of the response.
+    Folly answers the reads that this flow does not list from the resource store.
+  version: 0.1.0
+sourceDescriptions:
+  - name: networkEdgeV1
+    url: https://docs.equinix.com/api-catalog/networkedgev1/openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: aclTemplateLifecycle
+    summary: Create a template, replace it with PUT (the acceptance test has two config steps), delete it.
+    inputs:
+      type: object
+      required:
+        - accessToken
+      properties:
+        accessToken:
+          type: string
+    steps:
+      - stepId: createAclTemplate
+        operationId: $sourceDescriptions.networkEdgeV1.createDeviceACLTemplate
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          aclTemplateId: $response.body#/uuid
+      - stepId: updateAclTemplate
+        operationId: $sourceDescriptions.networkEdgeV1.updateDeviceACLTemplateByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: uuid
+            in: path
+            value: $steps.createAclTemplate.outputs.aclTemplateId
+        successCriteria:
+          - condition: $statusCode == 204
+      - stepId: deleteAclTemplate
+        operationId: $sourceDescriptions.networkEdgeV1.deleteDeviceACLByUuid
+        parameters:
+          - name: Authorization
+            in: header
+            value: Bearer {$inputs.accessToken}
+          - name: uuid
+            in: path
+            value: $steps.createAclTemplate.outputs.aclTemplateId
+        successCriteria:
+          - condition: $statusCode == 204

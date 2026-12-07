@@ -74,6 +74,7 @@ pull requests from forks.
 | `TestAccFabricStream_PFCR` | `stream` | Create, change with PUT, delete. The flow sets the change log that the API computes. |
 | `TestAccFabricStreamSubscription_PFCR` | `subscription-stream-1`, `-2`, `-3` | Three streams, with a scenario for each (create, delete). The subscriptions are not in a flow: the resource store answers them. |
 | `TestAccFabricCreateServiceProfile_PFCR` | `service-profile` | Create, replace with PUT, delete. The provider sends the `ETag` of a read in `If-Match`: Folly sends the revision of the profile. The flow sets values that the API computes (state, metro, access point id). |
+| `TestAccNetworkACLTemplate` | `acl-template` | Create, replace with PUT, delete. The name has a random part, so the `match` rule uses a `regex` for the name and the fixed subnet of the second rule. |
 | `TestAccDataSourceNetworkAccount_basic` | `ne-account` | A Network Edge data source with one fixed answer. |
 
 ## Many tests in one Folly
@@ -96,7 +97,7 @@ scenario for each, and give each one a `match` rule: the create request of its t
     body: { /name: Tf_Network_PFCR }
 ```
 
-`match` also takes `query` and `header`. Folly refuses to start if two scenarios use the same operation and one of them
+`match` also takes `query` and `header`. A value can be a regular expression, `{ regex: '^tfacc-[A-Za-z0-9]{6}$' }`, for a name with a random part. Many tests use the prefix `tfacc-`, so add a second value that is fixed in the test (for example `/inboundRules/1/subnet`). Folly refuses to start if two scenarios use the same operation and one of them
 has no `match`. It also refuses to start if a step after the first one has no path parameter with a value from an earlier
 step or an input, because Folly could not tell which run such a request belongs to.
 
