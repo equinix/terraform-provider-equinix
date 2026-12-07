@@ -185,6 +185,18 @@ scenarios:
       streamCreateDestroy.waitProvisioned: { iterations: 1 }
       streamCreateDestroy.waitDeprovisioned: { iterations: 1 }
 
+  # TestAccNetworkACLTemplate: create, replace with PUT, delete
+  # The name is `tfacc-` and 6 random characters. Other tests also use names that start with `tfacc-`, so the rule also tests the subnet of the second inbound rule, which does not change.
+  - name: acl-template
+    flow: flows/ne-acl-template.arazzo.yaml
+    workflow: aclTemplateLifecycle
+    auth: auth
+    tolerantReads: true
+    match:
+      body:
+        /name: { regex: '^tfacc-[A-Za-z0-9]{6}$' }
+        /inboundRules/1/subnet: 192.168.16.0/24
+
   # TestAccDataSourceNetworkAccount_basic: a data source, every read gets the same answer
   - name: ne-account
     flow: flows/ne-account.arazzo.yaml

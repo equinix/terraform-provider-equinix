@@ -6,8 +6,6 @@ import (
 	"log"
 	"testing"
 
-	"github.com/equinix/terraform-provider-equinix/internal/config"
-
 	"github.com/equinix/ne-go"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -146,11 +144,18 @@ func testAccNetworkACLTemplateExists(resourceName string, template *ne.ACLTempla
 		if !ok {
 			return fmt.Errorf("resource not found: %s", resourceName)
 		}
-		client := testAccProvider.Meta().(*config.Config).Ne
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("resource has no ID attribute set")
 		}
-		resp, err := client.GetACLTemplate(rs.Primary.ID)
+		// The client of the provider can have a canceled context when this check runs, so the check uses a client of its own.
+		cfg, err := sharedConfigForRegion("")
+		if err != nil {
+			return fmt.Errorf("error when creating the configuration for the check: %s", err)
+		}
+		if err := cfg.Load(context.Background()); err != nil {
+			return fmt.Errorf("error when loading the configuration for the check: %s", err)
+		}
+		resp, err := cfg.Ne.GetACLTemplate(rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("error when fetching ACL template '%s': %s", rs.Primary.ID, err)
 		}
