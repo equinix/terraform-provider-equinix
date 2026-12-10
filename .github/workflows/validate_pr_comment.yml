@@ -75,7 +75,7 @@ jobs:
             echo "packages_failed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+      - uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         if: steps.result.outputs.title_failed == 'true'
         with:
           header: pr-title-lint-error
@@ -83,21 +83,21 @@ jobs:
           path: validation/title-comment.md
 
       # Delete a previous comment when the issue has been resolved
-      - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+      - uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         if: steps.result.outputs.title_failed != 'true'
         with:
           header: pr-title-lint-error
           number: ${{ steps.result.outputs.pr_number }}
           delete: true
 
-      - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+      - uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         if: steps.result.outputs.packages_failed == 'true'
         with:
           header: files-added-to-equinix-error
           number: ${{ steps.result.outputs.pr_number }}
           path: validation/packages-comment.md
 
-      - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+      - uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         if: steps.result.outputs.packages_failed != 'true'
         with:
           header: files-added-to-equinix-error
