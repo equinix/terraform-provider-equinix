@@ -1,13 +1,13 @@
 # See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners#example-of-a-codeowners-file
 #
 *                            @equinix/governor-devrel-engineering
-*fabric*                     @equinix/governor-digin-fabric
-*connection_e2e*             @equinix/governor-digin-fabric
-*resource_network_*          @equinix/governor-ne-network-edge-engineering
-*data_source_network_*       @equinix/governor-ne-network-edge-engineering
-edge-networking              @equinix/governor-ne-network-edge-engineering
-network_*                    @equinix/governor-ne-network-edge-engineering
-equinix_network_*            @equinix/governor-ne-network-edge-engineering
+*fabric*                     @equinix/governor-digin-fabric @equinix/governor-devrel-engineering
+*connection_e2e*             @equinix/governor-digin-fabric @equinix/governor-devrel-engineering
+*resource_network_*          @equinix/governor-ne-network-edge-engineering @equinix/governor-devrel-engineering
+*data_source_network_*       @equinix/governor-ne-network-edge-engineering @equinix/governor-devrel-engineering
+edge-networking              @equinix/governor-ne-network-edge-engineering @equinix/governor-devrel-engineering
+network_*                    @equinix/governor-ne-network-edge-engineering @equinix/governor-devrel-engineering
+equinix_network_*            @equinix/governor-ne-network-edge-engineering @equinix/governor-devrel-engineering
 
 # Keep this last: the last matching pattern wins, so it overrides the patterns above
 # for everything under .github/ (e.g. workflows matching *fabric*).
