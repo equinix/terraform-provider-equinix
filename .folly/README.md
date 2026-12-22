@@ -114,7 +114,7 @@ Folly answers a request from these sources, in this order:
 
 Folly now prefers `resources`, `seed`, `lists`, and scenario files to flows and `fixed`. One case still uses an old setting.
 
-- **The network account data source uses `fixed`.** (spec drift, see `SPEC-DRIFT.md` in the Folly repository) The provider reads the property `accounts` of the response. The spec
+- **The network account data source uses `fixed`.** (spec drift) The provider reads the property `accounts` of the response. The spec
   describes the list in the property `data`, so Folly refuses a list rule with `items: /accounts`. A seed and a list rule
   would give a response that the provider cannot read. Remove `fixed` when the provider or the spec changes.
 
