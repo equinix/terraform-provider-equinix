@@ -1,7 +1,7 @@
 name: Acceptance tests against Folly
 
 # Runs some acceptance tests against Folly (https://github.com/equinix-labs/folly), a mock of the Equinix APIs.
-# The tests need no Equinix account and no secrets. Folly answers with the scenarios in .folly.
+# The tests need no Equinix account and no secrets. Folly answers as .folly/folly.yaml says.
 on:
   pull_request:
   workflow_dispatch:
