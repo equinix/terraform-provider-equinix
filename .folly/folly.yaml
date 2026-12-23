@@ -1,0 +1,136 @@
+# Configuration of Folly (https://github.com/equinix-labs/folly) for the acceptance tests in .github/workflows/folly_acctest.yml.
+# One Folly process serves all of them.
+#
+# Folly keeps each resource that a test creates, and the state of the resource changes with the requests. So the tests can run
+# in parallel, and one resource type can have many tests. A resource type with no entry below uses the store and the spec examples.
+
+# Folly issues the tokens, and every other request needs one.
+tokens:
+  - operation: POST /oauth2/v1/token
+requireToken: true
+
+# TestAccDataSourceNetworkAccount_basic: a data source, every read gets the same answer.
+# `fixed` is deprecated in Folly, but a seed and a list rule cannot replace it here. The provider reads the property `accounts`,
+# and the spec describes the list in the property `data`. A list rule only fills a list that the spec describes.
+fixed:
+  - operation: GET /ne/v1/accounts/{metro}
+    body:
+      accounts:
+        - accountName: Folly Test Account
+          accountNumber: "1234567"
+          accountUcmId: FOLLY-UCM-1
+          accountStatus: ACTIVE
+          projectId: 92cbcfd9-347b-4da5-901d-2cea82575941
+
+# Resources with a lifecycle. Folly keeps each resource, and its state changes with the requests, so these tests need no
+# workflow and no `match` rule.
+resources:
+  # TestAccFabricRouteAggregation_PFCR: create, rename, delete
+  - name: route-aggregation
+    collection: POST /fabric/v4/routeAggregations
+    onCreate: { state: PROVISIONING }
+    lifecycle:
+      PROVISIONING:   { after: { reads: 1 }, to: PROVISIONED }
+      PROVISIONED:    { onDelete: DEPROVISIONING }
+      DEPROVISIONING: { after: { reads: 1 }, to: DEPROVISIONED }
+
+  # TestAccFabricRouteAggregationRule_PNFV: a rule in an aggregation. After a delete, the rule `GET` answers 404 with the
+  # error code that the provider waits for.
+  - name: route-aggregation-rule
+    collection: POST /fabric/v4/routeAggregations/{routeAggregationId}/routeAggregationRules
+    onCreate: { state: PROVISIONING }
+    lifecycle:
+      PROVISIONING:   { after: { reads: 1 }, to: PROVISIONED }
+      PROVISIONED:    { onUpdate: PROVISIONING, onDelete: DEPROVISIONING }
+      DEPROVISIONING: { after: { reads: 1 }, to: gone }
+    gone: { errorCode: EQ-3044402 }
+
+  # TestAccFabricCreateServiceProfile_PFCR: create, replace with PUT, delete. The request has no metros, so Folly builds
+  # them from the metro codes of the ports.
+  - name: service-profile
+    collection: POST /fabric/v4/serviceProfiles
+    onCreate: { state: ACTIVE }
+    compute:
+      - each: /metros
+        from: /ports
+        copy: { code: /location/metroCode }
+        lookup: code
+        table:
+          SV: { name: Silicon Valley, displayName: Silicon Valley }
+      - each: /accessPointTypeConfigs
+        generate: uuid
+    lifecycle:
+      ACTIVE: { onDelete: DELETED }
+
+  # The metros that the tests use. A resource that the API creates gets the values of its metro from here.
+  - name: metro
+    key: code
+    seed:
+      - body: { code: SV, name: Silicon Valley, region: AMER }
+
+  # TestAccCloudRouterCreateOnlyRequiredParameters_PFCR: create, rename, delete
+  # TestAccCloudRouterCreateMixedParameters_PFCR: create, delete
+  - name: cloud-router
+    collection: POST /fabric/v4/routers
+    onCreate: { state: PROVISIONING }
+    compute:
+      - at: /location
+        lookup: metroCode
+        seeds: metro
+        by: code
+        copy: { region: /region, metroName: /name }
+    lifecycle:
+      PROVISIONING:   { after: { reads: 1 }, to: PROVISIONED }
+      PROVISIONED:    { onUpdate: REPROVISIONING, onDelete: DEPROVISIONING }
+      REPROVISIONING: { after: { reads: 1 }, to: PROVISIONED }
+      DEPROVISIONING: { after: { reads: 1 }, to: DEPROVISIONED }
+
+  # TestAccFabricNetworkCreateOnlyRequiredParameters_PFCR: create, rename, delete
+  # TestAccFabricNetworkCreateMixedParameters_PFCR: create, delete
+  # TestAccFabricCreateEVPTREE_Network_PFCR: create, delete
+  # The provider waits for operation.equinixStatus, so the state is a nested property.
+  - name: network
+    collection: POST /fabric/v4/networks
+    stateProperty: /operation/equinixStatus
+    onCreate:
+      operation: { equinixStatus: PROVISIONING }
+      connectionsCount: 0
+      changeLog:
+        createdBy: folly
+        createdByFullName: Folly Test User
+        createdByEmail: folly@example.com
+        createdDateTime: "2026-01-01T00:00:00.000Z"
+    lifecycle:
+      PROVISIONING:   { after: { reads: 1 }, to: PROVISIONED }
+      PROVISIONED:    { onUpdate: PROVISIONING, onDelete: DEPROVISIONING }
+      DEPROVISIONING: { after: { reads: 1 }, to: DEPROVISIONED }
+
+  # TestAccFabricRouteFilterPolicy_PFCR: create, delete
+  # TestAccFabricRouteFilterRule_PFCR: a policy and a rule, create, patch, delete
+  - name: route-filter
+    collection: POST /fabric/v4/routeFilters
+    onCreate: { state: PROVISIONING }
+    defaults: { notMatchedRuleAction: DENY, rulesCount: 0 }
+    lifecycle:
+      PROVISIONING:   { after: { reads: 1 }, to: PROVISIONED }
+      PROVISIONED:    { onUpdate: PROVISIONING, onDelete: DEPROVISIONING }
+      DEPROVISIONING: { after: { reads: 1 }, to: DEPROVISIONED }
+
+  - name: route-filter-rule
+    collection: POST /fabric/v4/routeFilters/{routeFilterId}/routeFilterRules
+    onCreate: { state: PROVISIONING }
+    lifecycle:
+      PROVISIONING:   { after: { reads: 1 }, to: PROVISIONED }
+      PROVISIONED:    { onUpdate: REPROVISIONING, onDelete: DEPROVISIONING }
+      REPROVISIONING: { after: { reads: 1 }, to: PROVISIONED }
+      DEPROVISIONING: { after: { reads: 1 }, to: DEPROVISIONED }
+
+  # TestAccFabricStream_PFCR: create, change with PUT, delete
+  # TestAccFabricStreamSubscription_PFCR: three streams. The subscriptions use the store.
+  - name: stream
+    collection: POST /fabric/v4/streams
+    onCreate: { state: PROVISIONING, changeLog: { createdBy: folly } }
+    lifecycle:
+      PROVISIONING:   { after: { reads: 1 }, to: PROVISIONED }
+      PROVISIONED:    { onUpdate: PROVISIONING, onDelete: DEPROVISIONING }
+      DEPROVISIONING: { after: { reads: 1 }, to: DEPROVISIONED }
