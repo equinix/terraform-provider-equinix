@@ -29,6 +29,11 @@ func FriendlyError(err error) error {
 }
 
 func convertToFriendlyError(errors Errors, resp *http.Response) error {
+	if resp == nil {
+		return &ErrorResponse{
+			Errors: errors,
+		}
+	}
 	er := &ErrorResponse{
 		StatusCode: resp.StatusCode,
 		Errors:     errors,
